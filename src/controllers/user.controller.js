@@ -9,8 +9,8 @@ const registerUser = asyncHandler(async (req, res) => {
 
     const { fullName, username, email, password } = req.body
 
-    console.log("Email :", email);
-    if ([fullName, username, email, password].some((feild) => feild?.trim === "")) {
+    
+    if ([fullName, username, email, password].some((feild) => feild?.trim  === "")) {
         throw new apiError(400, "All feilds are required")
     }
     const userExists = await User.findOne({
@@ -25,16 +25,21 @@ const registerUser = asyncHandler(async (req, res) => {
     }
 
     const avatarlocalpath = req.files?.avatar[0]?.path
-    const coverImageLocalPath = req.files?.coverImage[0]?.path;
+    let  coverImageLocalPath 
+    if (req.files?.coverImage && req.files?.coverImage[0]?.path) {
+        coverImageLocalPath = req.files?.coverImage[0]?.path;
+    }
+    
 
     if(!avatarlocalpath){
         throw new apiError(400,"Avatar is required");
     }
 
     const avatar= await uploadOnCloudinary(avatarlocalpath);
+    
     const coverImage = await uploadOnCloudinary(coverImageLocalPath);
 
-    if(!avatr){
+    if(!avatar){
           throw new apiError(400,"Avatar is required");     
     }
 
@@ -46,7 +51,7 @@ const registerUser = asyncHandler(async (req, res) => {
         avatar: avatar.url,
         coverImage: coverImage?.url || ""
     })
-    const userCreated = await User.findById(user._id).select("-password -refeshToken")
+    const userCreated = await User.findById(user._id).select("-password -refreshToken")
 
     if(!userCreated){
         throw new apiError(500,"something went wrong while registering user");

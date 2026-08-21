@@ -17,7 +17,8 @@ import fs from 'fs';
                 resource_type: "auto",
             }   
         );
-         console.log("file on cloudinary uploaded successfully",response.url);
+        //  console.log("file on cloudinary uploaded successfully",response.url);
+        fs.unlinkSync(localfilepath);
         return response;
     }
     catch(error){
