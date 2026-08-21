@@ -4,6 +4,20 @@ import {User} from "../models/user.model.js";
 import uploadOnCloudinary from "../utils/cloudinary.js";
 import { apiResponse } from "../utils/apiResponse.js";
 
+const generateAccessAndRefeshToken = async(userId)=>{
+  try {
+     const user = await User.findById(userId)
+   const accessToken =user.generateAccessToken();
+  const refreshToken = user.generateRefreshToken();
+
+   user.refreshToken= refreshToken;
+  await  user.save({validateBeforeSave:false});
+  } catch (error) {
+    throw new apiError(500,"something went wrong while generating access and refersh token");
+  }
+
+  return {accessToken,refreshToken}
+}
 
 const registerUser = asyncHandler(async (req, res) => {
 
@@ -65,7 +79,31 @@ const registerUser = asyncHandler(async (req, res) => {
 
 })
     
+const LoginUser = asyncHandler (async (req,res)=>{
+
+    const {email,username,password}= req.body;
+
+    if (!email || ! username){
+        throw new apiError(400,"email or username is required");
+    }
+    const user =User.findOne({
+        $or:[{username},{email}]
+    })
+
+    if (!user){
+        throw new apiError(404,"user does not exist")       
+    }
+    
+    const isPasswordValid = await user.isPasswordCorrect(password);
+    if(!isPasswordValid){
+        throw new apiError(401,"invalid user credentials");
+    }
+    
+   const {accessToken,refreshToken} = await generateAccessAndRefeshToken(user._id);
+})
+
 
 export {
     registerUser,
+    LoginUser,
 };
