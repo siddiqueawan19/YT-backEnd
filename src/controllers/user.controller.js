@@ -10,7 +10,7 @@ const generateAccessAndRefeshToken = async(userId)=>{
    const accessToken =user.generateAccessToken();
   const refreshToken = user.generateRefreshToken();
 
-   user.refreshToken= refreshToken;
+   user.refreshToken = refreshToken;
   await  user.save({validateBeforeSave:false});
   } catch (error) {
     throw new apiError(500,"something went wrong while generating access and refersh token");
@@ -100,10 +100,39 @@ const LoginUser = asyncHandler (async (req,res)=>{
     }
     
    const {accessToken,refreshToken} = await generateAccessAndRefeshToken(user._id);
+   const loggedInUser= await User.findById(user._id).select("-password -refreshToken");
+
+   const options={
+    httpOnly:true,
+    secure:true,
+   }
+
+   return res.status(200)
+   .cookie("refreshToken",refreshToken,options)
+   .cookie("accessToken",accessToken,options)
+   .json(
+    new apiResponse(
+        200,
+        {
+            accessToken,refreshToken,
+          user:loggedInUser,
+
+        },
+        "user logged in successfully"
+    )
+   )
+})
+
+
+const LogOutUser = asyncHandler(async (req,res)=>{
+
+    
+
 })
 
 
 export {
     registerUser,
     LoginUser,
+    LogOutUser
 };
