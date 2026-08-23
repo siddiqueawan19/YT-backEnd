@@ -83,7 +83,7 @@ const LoginUser = asyncHandler (async (req,res)=>{
 
     const {email,username,password}= req.body;
 
-    if (!email || ! username){
+    if (!(email  ||  username)){
         throw new apiError(400,"email or username is required");
     }
     const user =User.findOne({
@@ -126,7 +126,30 @@ const LoginUser = asyncHandler (async (req,res)=>{
 
 const LogOutUser = asyncHandler(async (req,res)=>{
 
-    
+   await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            refreshToken:undefined,
+
+        }
+
+       
+    )
+     const options={
+            httpOnly:true,
+            secure:true,
+        }
+
+        return res.status(200)
+        .clearCookie("refreshToken",options)
+        .clearCookie("accessToken",options)
+        .json(
+            new apiResponse(
+                200,
+                {},
+                "user logged out successfully"
+            )
+        )
 
 })
 

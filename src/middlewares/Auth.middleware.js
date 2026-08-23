@@ -5,7 +5,8 @@ import { User } from "../models/user.model";
 
   export const verifyJWT = asyncHandler (async (req,res,next)=>{
 
-    const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ","");
+   try {
+     const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ","");
     if(!token){
         throw new apiError(401,"Unauthorized request");
 
@@ -17,6 +18,12 @@ import { User } from "../models/user.model";
 
    if(!user){
     throw new apiError(401,"Invalid Access Token");
-    
+
    }
+   req.user=user;
+   next();
+   } catch (error) {
+    throw new apiError(401,"error accessing Access Token");
+   }
+   
   })
