@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import {User} from "../models/user.model.js";
 import uploadOnCloudinary from "../utils/cloudinary.js";
 import { apiResponse } from "../utils/apiResponse.js";
+import jwt from "jasonwebtoken"
 
 const generateAccessAndRefeshToken = async(userId)=>{
   try {
@@ -11,12 +12,15 @@ const generateAccessAndRefeshToken = async(userId)=>{
   const refreshToken = user.generateRefreshToken();
 
    user.refreshToken = refreshToken;
+
   await  user.save({validateBeforeSave:false});
+  return {accessToken,refreshToken}
   } catch (error) {
+    console.log(error);
     throw new apiError(500,"something went wrong while generating access and refersh token");
   }
 
-  return {accessToken,refreshToken}
+  
 }
 
 const registerUser = asyncHandler(async (req, res) => {
@@ -81,12 +85,12 @@ const registerUser = asyncHandler(async (req, res) => {
     
 const LoginUser = asyncHandler (async (req,res)=>{
 
-    const {email,username,password}= req.body;
+    const {username,email,password}= req.body;
 
     if (!(email  ||  username)){
         throw new apiError(400,"email or username is required");
     }
-    const user =User.findOne({
+    const user = await User.findOne({
         $or:[{username},{email}]
     })
 
@@ -154,8 +158,58 @@ const LogOutUser = asyncHandler(async (req,res)=>{
 })
 
 
+const RefreshAccessToken = asyncHandler(async (req,res)=>{
+
+    const IncomingToken = req.cookies?.refreshToken || req.body?.refreshToken
+
+    if(!IncomingToken){
+
+        throw new apiError(401,"Unauthorized request - refresh token is required");
+    }
+
+    const decodedToken = jwt.verify(IncomingToken,process.env.REFRESH_TOKEN_SECRET);
+     const user = await User.findById(decodedToken?._id);
+   try {
+     if(decodedToken !== user.refreshToken){
+        throw new apiError(401,"Unauthorized request - invalid refresh token");
+
+    }
+
+     const options={
+        httpOnly:true,
+        secure:true,
+    }
+
+    const {accessToken,newrefreshToken} = await generateAccessAndRefeshToken(user._id);
+
+   
+
+    res.status(200)
+    .cookie("refreshToken",newrefreshToken,options)
+    .cookie("accessToken",accessToken,options)
+    .json(
+        new apiResponse(
+            200,
+            {
+                accessToken,
+                refreshToken:newrefreshToken,
+
+            }
+        )
+    )
+   } catch (error) {
+    throw new apiError(401,"unauthorized reques ",error.message);
+    
+   }
+   
+
+
+})
+
 export {
     registerUser,
     LoginUser,
-    LogOutUser
+    LogOutUser,
+    RefreshAccessToken,
+    
 };
