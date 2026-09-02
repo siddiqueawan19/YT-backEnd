@@ -274,6 +274,81 @@ const updateAccountDetails = asyncHandler(async(req,res)=>{
             )
         )
     })
+
+    const updateUserAvatar = asyncHandler(async (req,res)=>{
+
+        const avatarlocalpath =  req.file?.path;
+
+        if (!avatarlocalpath){
+            throw new apiError(
+                401,
+                "Avatar is missing"
+            )
+        }
+
+        const avatar = await uploadOnCloudinary(avatarlocalpath)
+
+        if (!avatar.url) {
+            throw new apiError(401,
+                "Error accured while uploading avatar on cloudinary"
+            )
+        }
+
+      const user=  await User.findByIdAndUpdate(
+            req.user._id,
+            {
+                $set:{
+                    avatar:avatar.url
+                }
+            },
+            {new:true}
+        ).select("-password -refreshToken");
+
+         return res.status(200)
+            .json(
+                new apiResponse(200,user,"avatar updated successfuly")
+            )
+
+    })
+
+
+        const updateUserCoverImage = asyncHandler(async (req,res)=>{
+
+        const CoverImagelocalpath =  req.file?.path;
+
+        if (!CoverImagelocalpath){
+            throw new apiError(
+                401,
+                "cover image is missing"
+            )
+        }
+
+        const CoverImage = await uploadOnCloudinary(CoverImagelocalpath)
+
+        if (!CoverImage.url) {
+            throw new apiError(401,
+                "Error accured while uploading cover image on cloudinary"
+            )
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user._id,
+            {
+                $set:{
+                    coverImage:CoverImage.url
+                }
+            },
+            {new:true}
+        ).select("-password -refreshToken");
+
+            return res.status(200)
+            .json(
+                new apiResponse(200,user,"cover image updated successfuly")
+            )
+
+    })
+
+
 export {
     registerUser,
     LoginUser,
@@ -281,6 +356,8 @@ export {
     RefreshAccessToken,
     ChangePassword,
     getCurrentUser,
-    updateAccountDetails
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUserCoverImage
 
 };
